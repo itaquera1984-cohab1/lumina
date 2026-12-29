@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b14">
+<title>LUMINA | Frequency Scanner</title>
+
+<style>
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  background:radial-gradient(circle at top,#10283b,#050b14 65%);
+  color:#ffffff;
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+
+.container {
+  max-width:850px;
+  margin:auto;
+  padding:20px;
+}
+
+header {
+  text-align:center;
+  padding:20px 0;
+}
+
+h1 {
+  margin:0;
+  font-size:36px;
+  letter-spacing:8px;
+  color:#39ffdb;
+  text-shadow:0 0 22px #00ffd566;
+}
+
+.subtitle {
+  color:#8da9bc;
+  font-size:11px;
+  letter-spacing:3px;
+  margin-top:10px;
+}
+
+.card {
+  background:#0c1725;
+  border:1px solid #20374a;
+  border-radius:20px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 8px 30px #0003;
+}
+
+.status {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:12px;
+  margin-bottom:16px;
+  color:#91abbf;
+}
+
+#status {
+  color:#ffca68;
+}
+
+.camera {
+  position:relative;
+  width:100%;
+  aspect-ratio:4/3;
+  background:#03080f;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid #244557;
+}
+
+video {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+
+#placeholder {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  color:#7794ab;
+  text-align:center;
+  font-size:13px;
+}
+
+.icon {
+  font-size:48px;
+  color:#39ffdb;
+  margin-bottom:14px;
+}
+
+.target {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:30%;
+  height:30%;
+  transform:translate(-50%,-50%);
+  border:1px solid #39ffdb;
+  border-radius:8px;
+  box-shadow:0 0 15px #39ffdb44;
+  pointer-events:none;
+  display:none;
+}
+
+.target::after {
+  content:"+";
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  color:#39ffdb;
+  font-size:24px;
+}
+
+.frequency {
+  text-align:center;
+  margin:20px 0;
+}
+
+.label {
+  font-size:11px;
+  letter-spacing:2px;
+  color:#89a6bb;
+}
+
+#frequency {
+  font-size:64px;
+  font-weight:bold;
+  color:#39ffdb;
+  text-shadow:0 0 20px #00ffd544;
+  font-variant-numeric:tabular-nums;
+}
+
+.unit {
+  color:#39ffdb;
+  font-size:22px;
+}
+
+canvas {
+  display:block;
+  width:100%;
+  height:160px;
+  border-radius:12px;
+  margin-top:12px;
+  background:#060f19;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.metric {
+  background:#0c1725;
+  border:1px solid #20374a;
+  border-radius:16px;
+  padding:16px;
+}
+
+.metric span {
+  display:block;
+  font-size:11px;
+  color:#8da9bc;
+  margin-bottom:10px;
+  letter-spacing:1px;
+}
+
+.metric strong {
+  font-size:24px;
+  color:#ffffff;
+}
+
+button {
+  width:100%;
+  padding:18px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(120deg,#39ffdb,#00c8bc);
+  color:#03211f;
+  font-size:15px;
+  font-weight:bold;
+  letter-spacing:1px;
+  cursor:pointer;
+  margin-bottom:12px;
+}
+
+button:disabled {
+  opacity:.5;
+}
+
+.secondary {
+  background:#102438;
+  color:#59deff;
+  border:1px solid #27516b;
+}
+
+.stop {
+  background:#44212d;
+  color:#ff899d;
+  border:1px solid #773246;
+}
+
+#message {
+  color:#a9c1d3;
+  font-size:13px;
+  line-height:1.6;
+  text-align:center;
+  min-height:42px;
+  margin:8px 0 16px;
+}
+
+details {
+  color:#9ab5c9;
+  font-size:13px;
+  line-height:1.65;
+}
+
+summary {
+  color:#39ffdb;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+footer {
+  text-align:center;
+  font-size:11px;
+  color:#69859c;
+  letter-spacing:1px;
+  padding:18px 0;
+}
+
+h3 {
+  font-size:13px;
+  font-weight:normal;
+  color:#96b3c9;
+  letter-spacing:1px;
+  margin:0;
+}
+
+.history {
+  font-size:13px;
+  color:#a8c7da;
+  max-height:180px;
+  overflow:auto;
+}
+
+.history div {
+  padding:10px 0;
+  border-bottom:1px solid #20374a;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <h1>LUMINA</h1>
+  <div class="subtitle">OPTICAL FREQUENCY SCANNER</div>
+</header>
+
+<div class="card">
+
+  <div class="status">
+    <span>SENSOR ÓPTICO</span>
+    <span id="status">● AGUARDANDO</span>
+  </div>
+
+  <div class="camera" id="cameraBox">
+
+    <video id="video" autoplay muted playsinline></video>
+
+    <div id="placeholder">
+      <div class="icon">◎</div>
+      Câmera desativada
+      <br><br>
+      Inicie a leitura para analisar a luz
+    </div>
+
+    <div class="target" id="target"></div>
+
+  </div>
+
+  <div class="frequency">
+    <div class="label">FREQUÊNCIA APARENTE</div>
+    <div>
+      <span id="frequency">--</span>
+      <span class="unit">Hz</span>
+    </div>
+  </div>
+
+  <h3>OSCILOSCÓPIO ÓPTICO</h3>
+
+  <canvas id="graph" width="700" height="260"></canvas>
+
+</div>
+
+<div class="grid">
+
+  <div class="metric">
+    <span>BRILHO MÉDIO</span>
+    <strong id="brightness">--</strong>
+  </div>
+
+  <div class="metric">
+    <span>AMOSTRAGEM</span>
+    <strong id="fps">--</strong>
+  </div>
+
+  <div class="metric">
+    <span>VARIAÇÃO DE BRILHO</span>
+    <strong id="variation">--</strong>
+  </div>
+
+  <div class="metric">
+    <span>LIMITE TEÓRICO</span>
+    <strong id="limit">--</strong>
+  </div>
+
+</div>
+
+<button id="start">INICIAR LEITURA</button>
+
+<button id="stop" class="stop" disabled>
+  PARAR LEITURA
+</button>
+
+<button id="save" class="secondary" disabled>
+  REGISTRAR MEDIÇÃO
+</button>
+
+<div id="message">
+  Aponte a câmera para uma superfície iluminada.
+</div>
+
+<div class="card">
+  <h3>HISTÓRICO DE MEDIÇÕES</h3>
+  <div id="history" class="history">
+    <p>Nenhuma medição registrada.</p>
+  </div>
+</div>
+
+<button id="export" class="secondary" disabled>
+  EXPORTAR DADOS CSV
+</button>
+
+<div class="card">
+
+  <details>
+    <summary>Como funciona o Lumina?</summary>
+
+    <p>
+      O sistema utiliza a câmera do celular para
+      analisar variações de intensidade luminosa
+      ao longo do tempo.
+    </p>
+
+    <p>
+      Uma análise espectral identifica oscilações
+      periódicas no brilho da região central
+      da imagem.
+    </p>
+
+    <p>
+      Mantenha o aparelho imóvel durante a leitura.
+      Aguarde pelo menos quatro segundos.
+    </p>
+
+    <p>
+      Frequências acima da metade da taxa de
+      quadros podem aparecer como frequências
+      inferiores, fenômeno chamado aliasing.
+    </p>
+
+    <p>
+      Movimentos e ajustes automáticos da câmera
+      também podem interferir nos resultados.
+    </p>
+
+    <p>
+      Não aponta a frequência eletromagnética
+      da luz, ondas de rádio ou ultrassom.
+      Trata-se de um instrumento experimental.
+    </p>
+
+    <p>
+      Evite apontar a câmera diretamente para
+      o Sol ou fontes de laser.
+    </p>
+
+    <p>
+      As imagens são processadas localmente
+      e não são enviadas para servidores.
+      O histórico permanece até recarregar a página.
+    </p>
+
+  </details>
+
+</div>
+
+<footer>
+  LUMINA V1.0 · EXPERIMENTAL
+  <br><br>
+  ANÁLISE DE FREQUÊNCIAS LUMINOSAS
+</footer>
+
+</div>
+
+<script>
+
+const el = id => document.getElementById(id);
+
+const video = el("video");
+const graph = el("graph");
+const ctx = graph.getContext("2d");
+
+const sensor = document.createElement("canvas");
+sensor.width = 40;
+sensor.height = 40;
+
+const sensorCtx = sensor.getContext("2d", {
+  willReadFrequently:true
+});
+
+let stream = null;
+let running = false;
+let samples = [];
+let records = [];
+let lastTime = -1;
+let lastAnalysis = -1;
+let currentResult = null;
+let session = 0;
+
+function drawGraph() {
+
+  const width = graph.width;
+  const height = graph.height;
+
+  ctx.fillStyle = "#060f19";
+  ctx.fillRect(0,0,width,height);
+
+  ctx.strokeStyle = "#173043";
+  ctx.lineWidth = 1;
+
+  for(let x=0;x<=width;x+=35) {
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,height);
+    ctx.stroke();
+  }
+
+  for(let y=0;y<=height;y+=26) {
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(width,y);
+    ctx.stroke();
+  }
+
+  if(samples.length < 2) return;
+
+  const end = samples[samples.length-1].time;
+
+  const visible = samples.filter(
+    item => item.time >= end-2
+  );
+
+  const values = visible.map(item => item.value);
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const center = (min+max)/2;
+  const range = Math.max(max-min,4);
+
+  ctx.beginPath();
+
+  ctx.strokeStyle = "#39ffdb";
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "#39ffdb";
+  ctx.shadowBlur = 10;
+  ctx.lineJoin = "round";
+
+  visible.forEach((item,index) => {
+
+    const x = ((item.time-end+2)/2)*width;
+
+    const y = height/2 -
+      ((item.value-center)/range)*height*0.78;
+
+    if(index===0) {
+      ctx.moveTo(x,y);
+    } else {
+      ctx.lineTo(x,y);
+    }
+
+  });
+
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+}
+
+function analyze() {
+
+  if(samples.length < 8) return;
+
+  const count = samples.length;
+
+  const duration =
+    samples[count-1].time - samples[0].time;
+
+  if(duration <= 0) return;
+
+  const fps = (count-1)/duration;
+
+  const values = samples.map(item => item.value);
+
+  const mean =
+    values.reduce((a,b)=>a+b,0)/count;
+
+  const brightness = mean/255*100;
+
+  const variation =
+    (Math.max(...values)-Math.min(...values))
+    /255*100;
+
+  el("brightness").textContent =
+    brightness.toFixed(1)+"%";
+
+  el("fps").textContent =
+    fps.toFixed(1)+" fps";
+
+  el("variation").textContent =
+    variation.toFixed(2)+"%";
+
+  el("limit").textContent =
+    (fps/2).toFixed(1)+" Hz";
+
+  let energy = 0;
+
+  for(const item of samples) {
+    energy += Math.pow(item.value-mean,2);
+  }
+
+  currentResult = null;
+  el("save").disabled = true;
+
+  if(duration < 3) {
+
+    el("message").textContent =
+      "Coletando amostras. Mantenha o celular imóvel.";
+
+    return;
+  }
+
+  if(energy/count < 0.25) {
+
+    el("frequency").textContent = "--";
+
+    el("message").textContent =
+      "Iluminação estável ou sinal muito fraco.";
+
+    return;
+  }
+
+  let bestFrequency = 0;
+  let bestPower = 0;
+
+  const maxFrequency = Math.min(fps*0.48,120);
+
+  for(let f=1;f<maxFrequency;f+=0.1) {
+
+    let real = 0;
+    let imaginary = 0;
+
+    for(const item of samples) {
+
+      const angle =
+        2*Math.PI*f*(item.time-samples[0].time);
+
+      const value = item.value-mean;
+
+      real += value*Math.cos(angle);
+      imaginary += value*Math.sin(angle);
+
+    }
+
+    const power =
+      2*(real*real+imaginary*imaginary)
+      /(count*energy);
+
+    if(power > bestPower) {
+
+      bestPower = power;
+      bestFrequency = f;
+
+    }
+
+  }
+
+  if(bestPower < 0.52) {
+
+    el("frequency").textContent = "--";
+
+    el("message").textContent =
+      "Variações detectadas, mas sem frequência estável.";
+
+    return;
+  }
+
+  el("frequency").textContent =
+    bestFrequency.toFixed(1).replace(".",",");
+
+  el("message").textContent =
+    "Oscilação luminosa detectada. Leitura experimental.";
+
+  currentResult = {
+    frequency:bestFrequency.toFixed(1),
+    brightness:brightness.toFixed(2),
+    variation:variation.toFixed(2),
+    fps:fps.toFixed(1)
+  };
+
+  el("save").disabled = false;
+
+}
+
+function capture(time,token) {
+
+  if(!running || token!==session) return;
+
+  if(video.readyState>=2 && time>lastTime) {
+
+    lastTime = time;
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+
+    if(width && height) {
+
+      sensorCtx.drawImage(
+        video,
+        width*0.35,
+        height*0.35,
+        width*0.30,
+        height*0.30,
+        0,0,40,40
+      );
+
+      const data =
+        sensorCtx.getImageData(0,0,40,40).data;
+
+      let total = 0;
+
+      for(let i=0;i<data.length;i+=4) {
+
+        total +=
+          data[i]*0.2126+
+          data[i+1]*0.7152+
+          data[i+2]*0.0722;
+
+      }
+
+      const brightness = total/1600;
+
+      samples.push({
+        time:time,
+        value:brightness
+      });
+
+      while(
+        samples.length &&
+        samples[0].time < time-4
+      ) {
+        samples.shift();
+      }
+
+      drawGraph();
+
+      if(time-lastAnalysis>=0.35) {
+
+        lastAnalysis = time;
+        analyze();
+
+      }
+
+    }
+
+  }
+
+  if("requestVideoFrameCallback" in video) {
+
+    video.requestVideoFrameCallback(
+      (now,metadata)=>{
+        capture(metadata.mediaTime,token);
+      }
+    );
+
+  } else {
+
+    requestAnimationFrame(()=>{
+      capture(video.currentTime,token);
+    });
+
+  }
+
+}
+
+async function startCamera() {
+
+  if(running) return;
+
+  el("start").disabled = true;
+
+  el("message").textContent =
+    "Solicitando acesso à câmera...";
+
+  try {
+
+    if(!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("HTTPS_REQUIRED");
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+
+      video:{
+        facingMode:{ideal:"environment"},
+        width:{ideal:1280},
+        height:{ideal:720},
+        frameRate:{ideal:60}
+      },
+
+      audio:false
+
+    });
+
+    video.srcObject = stream;
+
+    await video.play();
+
+    running = true;
+    session++;
+
+    samples = [];
+    lastTime = -1;
+    lastAnalysis = -1;
+    currentResult = null;
+
+    el("placeholder").style.display = "none";
+    el("target").style.display = "block";
+
+    el("cameraBox").style.aspectRatio =
+      video.videoWidth+"/"+video.videoHeight;
+
+    el("status").textContent = "● AO VIVO";
+    el("status").style.color = "#39ffdb";
+
+    el("stop").disabled = false;
+
+    el("message").textContent =
+      "Analisando intensidade luminosa...";
+
+    stream.getVideoTracks()[0].onended =
+      stopCamera;
+
+    capture(0,session);
+
+  } catch(error) {
+
+    stopCamera();
+
+    if(error.name==="NotAllowedError") {
+
+      el("message").textContent =
+        "Permita o acesso à câmera nas configurações do navegador.";
+
+    } else {
+
+      el("message").textContent =
+        "Câmera indisponível. Abra o sistema em HTTPS pelo Safari ou Chrome.";
+
+    }
+
+  }
+
+}
+
+function stopCamera() {
+
+  running = false;
+  session++;
+
+  if(stream) {
+
+    stream.getTracks().forEach(track=>{
+      track.stop();
+    });
+
+  }
+
+  stream = null;
+  video.srcObject = null;
+
+  currentResult = null;
+
+  el("placeholder").style.display = "flex";
+  el("target").style.display = "none";
+
+  el("status").textContent = "● PARADO";
+  el("status").style.color = "#ffca68";
+
+  el("start").disabled = false;
+  el("stop").disabled = true;
+  el("save").disabled = true;
+
+  el("frequency").textContent = "--";
+  el("brightness").textContent = "--";
+  el("variation").textContent = "--";
+  el("fps").textContent = "--";
+  el("limit").textContent = "--";
+
+  samples = [];
+
+  drawGraph();
+
+  el("message").textContent =
+    "Leitura encerrada.";
+
+}
+
+function saveMeasurement() {
+
+  if(!currentResult) return;
+
+  const record = {
+    date:new Date().toLocaleString("pt-BR"),
+    ...currentResult
+  };
+
+  records.push(record);
+
+  if(records.length===1) {
+    el("history").innerHTML = "";
+  }
+
+  const row = document.createElement("div");
+
+  row.textContent =
+    record.date+" | "+
+    record.frequency+" Hz | Brilho "+
+    record.brightness+"%";
+
+  el("history").prepend(row);
+
+  el("export").disabled = false;
+
+}
+
+function exportCSV() {
+
+  if(!records.length) return;
+
+  let csv =
+    "Data;Frequencia_Hz;Brilho_percentual;Variacao_percentual;FPS\\n";
+
+  csv = csv.replace("\\n","\n");
+
+  records.forEach(record=>{
+
+    csv += [
+      record.date,
+      record.frequency.replace(".",","),
+      record.brightness.replace(".",","),
+      record.variation.replace(".",","),
+      record.fps.replace(".",",")
+    ].join(";")+"\n";
+
+  });
+
+  const blob = new Blob(
+    ["\uFEFF"+csv],
+    {type:"text/csv;charset=utf-8;"}
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "Lumina_medicoes.csv";
+
+  document.body.appendChild(link);
+
+  link.click();
+  link.remove();
+
+  setTimeout(()=>{
+    URL.revokeObjectURL(url);
+  },2000);
+
+}
+
+el("start").addEventListener("click",startCamera);
+
+el("stop").addEventListener("click",stopCamera);
+
+el("save").addEventListener("click",saveMeasurement);
+
+el("export").addEventListener("click",exportCSV);
+
+window.addEventListener("pagehide",stopCamera);
+
+document.addEventListener("visibilitychange",()=>{
+
+  if(document.hidden && running) {
+    stopCamera();
+  }
+
+});
+
+drawGraph();
+
+</script>
+
+</body>
+</html>
